@@ -695,10 +695,7 @@ class AdminClient:
         return True
 
     async def get_expiration_date(
-        self,
-        json_report: dict[str, Any],
-        failed_user_ids: list[str],
-        user_id: str,
+        self, json_report: dict[str, Any], user_id: str
     ) -> bool:
         endpoint = "/_synapse/tchap/admin/email_account_validity/get"
         resp = await self.send_to_synapse(
@@ -718,12 +715,8 @@ class AdminClient:
                 period = str(ms_to_days(email_period[0])) + " days"
                 json_report[user_id]["expiration"]["email_sent"][index].append(period)
             return True
-        json_body = await resp.json()
         error = f"Cannot get user expiration from localpart {user_id}"
-        json_report[user_id]["errors"].append(
-            {"error": error, "description": json_body}
-        )
-        failed_user_ids.append(user_id)
+        json_report[user_id]["expiration"] = error
         return False
 
     async def delete_expiration_date(
