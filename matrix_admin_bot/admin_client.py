@@ -1,4 +1,5 @@
 import asyncio
+import json
 from datetime import datetime
 from typing import TYPE_CHECKING, Any
 from zoneinfo import ZoneInfo
@@ -284,6 +285,44 @@ class AdminClient:
             sessions = await self.get_sessions(session_type, mas_user_id, user_id)
             all_sessions.extend(sessions)
         return all_sessions
+
+    async def update_account_validity(
+        self,
+        json_report: dict[str, Any],
+        failed_user_ids: list[str],
+        user_id: str,
+        expiration_ts: int,
+    ) -> bool:
+        endpoint = "/_synapse/tchap/admin/email_account_validity/update"
+        resp = await self.send_to_synapse(
+            "POST",
+            endpoint=endpoint,
+            data=json.dumps(
+                {
+                    "user_id": user_id,
+                    "expiration_ts": expiration_ts,
+                    "enable_renewal_emails": "true",
+                }
+            ),
+        )
+        if not resp.ok:
+            error = f"Cannot update user information from localpart {user_id}"
+            logger.info("Account Validity failed for %s: %s", user_id, error)
+            json_body = await resp.json()
+            json_report["summary"]["failed"] = json_report["summary"]["failed"] + 1
+            json_report[user_id]["errors"].append(
+                {"error": error, "description": json_body}
+            )
+            failed_user_ids.append(user_id)
+            return False
+        json_body = await resp.json()
+        logger.info("Account Validity Done for %s: %s", user_id, str(json_body))
+        json_report["summary"]["success"] = json_report["summary"]["success"] + 1
+        json_report[user_id]["expiration_ts"] = json_body["expiration_ts"]
+        json_report[user_id]["expiration_ts_formatted"] = format_timestamp(
+            json_report[user_id]["expiration_ts"]
+        )
+        return True
 
     async def get_sessions(
         self,
