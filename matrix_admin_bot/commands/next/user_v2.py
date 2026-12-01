@@ -85,6 +85,11 @@ class UserCommandV2(UserRelatedCommand):
             mas_user_id=mas_user_id, user_id=user_id
         )
 
+        # Get expiration date
+        await self.admin_client.get_expiration_date(
+            self.json_report, self.failed_user_ids, user_id
+        )
+
         # Get user info
         return await self.admin_client.get_user_from_synapse(
             self.json_report, self.failed_user_ids, user_id

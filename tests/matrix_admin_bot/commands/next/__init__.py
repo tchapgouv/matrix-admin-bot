@@ -494,6 +494,12 @@ USER_SYNAPSE = {
     "suspended": "false",
 }
 
+USER_EXPIRATION = {
+    "user_id": "@maghen.calinghee-beta.gouv.fr2:dev01.tchap.incubateur.net",
+    "expiration_ts": 1810641323800,
+    "email_sent": [[432000000, "false"], [2592000000, "false"], [5184000000, "false"]],
+}
+
 
 def mock_response_error(status_code: int, text: str) -> Mock:
     return Mock(

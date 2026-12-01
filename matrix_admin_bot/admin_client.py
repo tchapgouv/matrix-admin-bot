@@ -694,6 +694,39 @@ class AdminClient:
             return False
         return True
 
+    async def get_expiration_date(
+        self,
+        json_report: dict[str, Any],
+        failed_user_ids: list[str],
+        user_id: str,
+    ) -> bool:
+
+        endpoint = "/_synapse/tchap/admin/email_account_validity/get"
+        resp = await self.send_to_synapse(
+            "POST",
+            endpoint=endpoint,
+            data=json.dumps({"user_id": user_id}),
+        )
+        if resp.ok:
+            json_body = await resp.json()
+            json_report[user_id]["expiration"] = json_body
+            json_report[user_id]["expiration"]["expiration_ts_formatted"] = (
+                format_timestamp(json_report[user_id]["expiration"]["expiration_ts"])
+            )
+            for index, email_period in enumerate(
+                json_report[user_id]["expiration"]["email_sent"]
+            ):
+                period = str(ms_to_days(email_period[0])) + " days"
+                json_report[user_id]["expiration"]["email_sent"][index].append(period)
+            return True
+        json_body = await resp.json()
+        error = f"Cannot get user expiration from localpart {user_id}"
+        json_report[user_id]["errors"].append(
+            {"error": error, "description": json_body}
+        )
+        failed_user_ids.append(user_id)
+        return False
+
 
 def format_timestamp(ts: int | None) -> str | None:
     if ts is None:
@@ -704,3 +737,10 @@ def format_timestamp(ts: int | None) -> str | None:
     return datetime.fromtimestamp(ts, tz=ZoneInfo("Europe/Paris")).strftime(
         "%d/%m/%Y %H:%M:%S",
     )
+
+
+MS_PER_DAY = 24 * 60 * 60 * 1000
+
+
+def ms_to_days(ms: int) -> float:
+    return ms / MS_PER_DAY
