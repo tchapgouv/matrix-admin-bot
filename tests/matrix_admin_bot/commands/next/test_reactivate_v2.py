@@ -1,3 +1,5 @@
+from unittest.mock import AsyncMock, Mock
+
 import pytest
 from nio import MatrixRoom
 
@@ -21,7 +23,11 @@ from tests.matrix_admin_bot.commands.next import (
 @pytest.mark.asyncio
 async def test_reactivate() -> None:
     mocked_matrix_client, _, t = await create_fake_admin_bot(validator=OkValidator())
-    mocked_matrix_client.send = mock_send_response()
+    mocked_matrix_client.send = AsyncMock(
+        return_value=Mock(
+            ok=True, json=AsyncMock(return_value={"expiration_ts": 1827591407000})
+        )
+    )
     mocked_matrix_client.client_session.request.side_effect = mock_requests(
         ("GET", "/api/admin/v1/users/by-username", mock_response_with_json(USER)),
         ("GET", "/api/admin/v1/user-emails", mock_response_error(404, "Not Found")),
@@ -38,7 +44,12 @@ async def test_reactivate() -> None:
     mocked_matrix_client.check_sent_report()
 
     # one call to fetch the devices
-    check_requests_sent(mocked_matrix_client.send, "/devices")
+    # one call to reset expiration date
+    check_requests_sent(
+        mocked_matrix_client.send,
+        "/devices",
+        "/email_account_validity/update",
+    )
     # 1 call to get the mas user id on MAS
     # 1 call to reactivate user
     # 1 call to check if email is not used
