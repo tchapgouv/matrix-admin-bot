@@ -700,7 +700,6 @@ class AdminClient:
         failed_user_ids: list[str],
         user_id: str,
     ) -> bool:
-
         endpoint = "/_synapse/tchap/admin/email_account_validity/get"
         resp = await self.send_to_synapse(
             "POST",
@@ -721,6 +720,28 @@ class AdminClient:
             return True
         json_body = await resp.json()
         error = f"Cannot get user expiration from localpart {user_id}"
+        json_report[user_id]["errors"].append(
+            {"error": error, "description": json_body}
+        )
+        failed_user_ids.append(user_id)
+        return False
+
+    async def delete_expiration_date(
+        self,
+        json_report: dict[str, Any],
+        failed_user_ids: list[str],
+        user_id: str,
+    ) -> bool:
+        endpoint = "/_synapse/tchap/admin/email_account_validity/delete"
+        resp = await self.send_to_synapse(
+            "POST",
+            endpoint=endpoint,
+            data=json.dumps({"user_id": user_id}),
+        )
+        if resp.ok:
+            return True
+        json_body = await resp.json()
+        error = f"Cannot remove user expiration from localpart {user_id}"
         json_report[user_id]["errors"].append(
             {"error": error, "description": json_body}
         )
