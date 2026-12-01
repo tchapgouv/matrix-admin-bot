@@ -309,7 +309,6 @@ class AdminClient:
             error = f"Cannot update user information from localpart {user_id}"
             logger.info("Account Validity failed for %s: %s", user_id, error)
             json_body = await resp.json()
-            json_report["summary"]["failed"] = json_report["summary"]["failed"] + 1
             json_report[user_id]["errors"].append(
                 {"error": error, "description": json_body}
             )
@@ -317,7 +316,6 @@ class AdminClient:
             return False
         json_body = await resp.json()
         logger.info("Account Validity Done for %s: %s", user_id, str(json_body))
-        json_report["summary"]["success"] = json_report["summary"]["success"] + 1
         json_report[user_id]["expiration_ts"] = json_body["expiration_ts"]
         json_report[user_id]["expiration_ts_formatted"] = format_timestamp(
             json_report[user_id]["expiration_ts"]

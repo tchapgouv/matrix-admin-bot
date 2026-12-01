@@ -32,9 +32,6 @@ class AccountValidityCommandV2(UserRelatedCommand):
         self.failed_user_ids: list[str] = []
 
         self.json_report["command"] = self.KEYWORD
-        self.json_report.setdefault("summary", {})
-        self.json_report["summary"].setdefault("success", 0)
-        self.json_report["summary"].setdefault("failed", 0)
         self.json_report.setdefault("failed_users", "")
 
     async def account_validity(self, user_id: str, expiration_ts: int) -> bool:

@@ -31,9 +31,6 @@ class ReactivateCommandV2(UserRelatedCommand):
         self.failed_user_ids: list[str] = []
         self.user_id: str | None = None
         self.email: str | None = None
-        self.json_report.setdefault("summary", {})
-        self.json_report["summary"].setdefault("success", 0)
-        self.json_report["summary"].setdefault("failed", 0)
         self.json_report.setdefault("failed_users", "")
 
     async def reactivate_user(self, user_id: str, email: str) -> bool:  # noqa: PLR0911
