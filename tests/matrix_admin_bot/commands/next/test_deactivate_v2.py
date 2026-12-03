@@ -18,13 +18,21 @@ from tests.matrix_admin_bot.commands.next import (
     mock_response_error,
     mock_response_with_json,
     mock_send_response,
+    mock_send_routes,
 )
 
 
 @pytest.mark.asyncio
 async def test_deactivate() -> None:
     mocked_matrix_client, _, t = await create_fake_admin_bot(validator=OkValidator())
-    mocked_matrix_client.send = mock_send_response()
+    mocked_matrix_client.send = mock_send_routes(
+        ("GET", "/devices", mock_response_with_json({})),
+        (
+            "POST",
+            "/_synapse/tchap/admin/email_account_validity/delete",
+            mock_response_with_json({}),
+        ),
+    )
     mocked_matrix_client.client_session.request.side_effect = mock_requests(
         ("GET", "/api/admin/v1/users/by-username", mock_response_with_json(USER)),
         (
@@ -58,7 +66,13 @@ async def test_deactivate() -> None:
     mocked_matrix_client.check_sent_report()
 
     # one call to fetch the devices
-    check_requests_sent(mocked_matrix_client.send, "/devices")
+    # one call to remove expiration date
+    check_requests_sent(
+        mocked_matrix_client.send,
+        "/devices",
+        "/_synapse/tchap/admin/email_account_validity/delete",
+    )
+
     # 1 call to get the mas user id on MAS
     # 4 calls to get each session type
     # 1 call to deactivate user

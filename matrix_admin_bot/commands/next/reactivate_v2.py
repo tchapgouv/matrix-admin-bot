@@ -1,3 +1,4 @@
+from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Any, override
 
 import structlog
@@ -30,6 +31,7 @@ class ReactivateCommandV2(UserRelatedCommand):
         self.failed_user_ids: list[str] = []
         self.user_id: str | None = None
         self.email: str | None = None
+        self.json_report.setdefault("failed_users", "")
 
     async def reactivate_user(self, user_id: str, email: str) -> bool:  # noqa: PLR0911
         if get_server_name(user_id) != self.server_name:
@@ -98,9 +100,18 @@ class ReactivateCommandV2(UserRelatedCommand):
             return False
 
         # Add email for the user
-        return await self.admin_client.add_email(
+        result = await self.admin_client.add_email(
             self.json_report, self.failed_user_ids, mas_user_id, user_id, email
         )
+
+        # Set expiration date to 6 months
+        now_plus_6months_datetime = datetime.now() + timedelta(days=180)  # noqa: DTZ005
+        now_plus_6months = round(now_plus_6months_datetime.timestamp() * 1000)
+        await self.admin_client.update_account_validity(
+            self.json_report, self.failed_user_ids, user_id, now_plus_6months
+        )
+
+        return result
 
     @override
     async def should_execute(self) -> bool:

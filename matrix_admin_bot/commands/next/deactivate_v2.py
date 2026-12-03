@@ -55,9 +55,15 @@ class DeactivateCommandV2(UserRelatedCommand):
         )
 
         # Deactivate the user
-        return await self.admin_client.deactivate(
+        result = await self.admin_client.deactivate(
             self.json_report, self.failed_user_ids, mas_user_id, user_id
         )
+        # Remove expiration date
+        await self.admin_client.delete_expiration_date(
+            self.json_report, self.failed_user_ids, user_id
+        )
+
+        return result
 
     @override
     async def simple_execute(self) -> bool:
