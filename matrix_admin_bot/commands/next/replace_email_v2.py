@@ -4,6 +4,10 @@ import structlog
 
 from matrix_admin_bot import UserRelatedCommand
 from matrix_admin_bot.admin_client import AdminClient
+from matrix_admin_bot.commands.next.base.upstream_oauth_links import (
+    find_and_remove_upstream_oauth_links,
+    remove_external_ids_matching_links,
+)
 from matrix_command_bot.util import get_server_name, is_local_user
 
 if TYPE_CHECKING:
@@ -76,9 +80,37 @@ class ReplaceEmailCommandV2(UserRelatedCommand):
                     )
 
         # Add email for the user
-        return await self.admin_client.add_email(
+        email_added = await self.admin_client.add_email(
             self.json_report, self.failed_user_ids, mas_user_id, user_id, email
         )
+        if not email_added:
+            return False
+
+        # The email has been replaced: remove all upstream OAuth links
+        result = await find_and_remove_upstream_oauth_links(
+            self.admin_client,
+            self.json_report,
+            self.failed_user_ids,
+            mas_user_id,
+            user_id,
+        )
+        if result is None:
+            return False
+
+        links, removed_links = result
+        if links:
+            # Remove external ids matching the removed links on synapse
+            await remove_external_ids_matching_links(
+                self.admin_client,
+                self.json_report,
+                self.failed_user_ids,
+                links,
+                user_id,
+            )
+            self.json_report[user_id]["description"] = (
+                f"{removed_links} upstream OAuth link(s) removed"
+            )
+        return removed_links == len(links)
 
     @override
     async def simple_execute(self) -> bool:
@@ -143,6 +175,8 @@ Replace an email for a user.
 
 **Effects**:
 - Remove all existing emails and add a new email for a user
+- Remove all upstream OAuth links of the user and their associated external
+  ids on Synapse
 
 **Examples**:
 - `!replace_email @user-domain.tld:example.com user@domain.tld`

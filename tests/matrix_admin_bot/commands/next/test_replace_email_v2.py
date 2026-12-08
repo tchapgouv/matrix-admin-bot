@@ -9,9 +9,11 @@ from tests.helper import (
     find_request,
 )
 from tests.matrix_admin_bot.commands.next import (
+    UPSTREAM_OAUTH_LINKS_LIST,
     USER,
     USER_EMAIL,
     USER_EMAILS_LIST,
+    USER_SYNAPSE,
     assert_non_local_user_rejected,
     mock_requests,
     mock_response_error,
@@ -29,12 +31,27 @@ async def test_replace_email() -> None:
             "/_matrix/identity/api/v1/info?medium=email&address=newemail@domain.tld",
             mock_response_with_json({"hs": "example.org"}),
         ),
+        (
+            "GET",
+            "/_synapse/admin/v2/users/@user_to_reset:example.org",
+            mock_response_with_json(USER_SYNAPSE),
+        ),
         default=mock_response_with_json({}),
     )
     mocked_matrix_client.client_session.request.side_effect = mock_requests(
         ("GET", "/api/admin/v1/users/by-username", mock_response_with_json(USER)),
         ("GET", "/api/admin/v1/user-emails", mock_response_with_json(USER_EMAILS_LIST)),
         ("POST", "/api/admin/v1/user-emails", mock_response_with_json(USER_EMAIL)),
+        (
+            "GET",
+            "/api/admin/v1/upstream-oauth-links",
+            mock_response_with_json(UPSTREAM_OAUTH_LINKS_LIST),
+        ),
+        (
+            "DELETE",
+            "/api/admin/v1/upstream-oauth-links",
+            mock_response_with_json({}),
+        ),
     )
 
     room = MatrixRoom("!roomid:example.org", USER1_ID)
@@ -49,6 +66,8 @@ async def test_replace_email() -> None:
     # 1 call to get all emails
     # 1 call to delete old email
     # 1 call to add email
+    # 1 call to find upstream OAuth links
+    # 2 calls to delete each link
     add_email_request = find_request(
         mocked_matrix_client.client_session, "POST", "/user-emails"
     )
@@ -59,6 +78,19 @@ async def test_replace_email() -> None:
         "/user-emails",
         "/user-emails",
         "/user-emails",
+        "/upstream-oauth-links",
+        "/upstream-oauth-links",
+        "/upstream-oauth-links",
+    )
+
+    # 1 call to validate the new email
+    # 1 call to get the user from synapse
+    # 1 call to remove the external ids matching the removed links
+    check_requests_sent(
+        mocked_matrix_client.send,
+        "/_matrix/identity/api/v1/info",
+        "/_synapse/admin/v2/users/@user_to_reset:example.org",
+        "/_synapse/admin/v2/users/@user_to_reset:example.org",
     )
 
     t.cancel()
