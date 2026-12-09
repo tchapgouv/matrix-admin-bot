@@ -32,6 +32,11 @@ async def test_deactivate() -> None:
             "/_synapse/tchap/admin/email_account_validity/delete",
             mock_response_with_json({}),
         ),
+        (
+            "POST",
+            "/_synapse/tchap/admin/tchap_red_list",
+            mock_response_with_json({}),
+        ),
     )
     mocked_matrix_client.client_session.request.side_effect = mock_requests(
         ("GET", "/api/admin/v1/users/by-username", mock_response_with_json(USER)),
@@ -67,10 +72,12 @@ async def test_deactivate() -> None:
 
     # one call to fetch the devices
     # one call to remove expiration date
+    # one call to remove red list status
     check_requests_sent(
         mocked_matrix_client.send,
         "/devices",
         "/_synapse/tchap/admin/email_account_validity/delete",
+        "/_synapse/tchap/admin/tchap_red_list",
     )
 
     # 1 call to get the mas user id on MAS
