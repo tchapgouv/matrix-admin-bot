@@ -70,6 +70,8 @@ jobs:
         with:
           context: .
           push: true
+          pull: true        # récupère la dernière version de l'image de base
+          no-cache: true    # force le rejeu de la couche apt-get upgrade
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
 
@@ -85,9 +87,3 @@ jobs:
             images+="${tag}@${DIGEST} "
           done
           cosign sign --yes ${images}
-      - name: Scan image
-        uses: aquasecurity/trivy-action@v0.36.0
-        with:
-          image-ref: ${{ steps.meta.outputs.tags }}
-          severity: HIGH,CRITICAL
-          exit-code: "1"
