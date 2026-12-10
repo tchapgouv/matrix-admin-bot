@@ -1,10 +1,13 @@
-import json
 from typing import TYPE_CHECKING, Any, override
 
 import structlog
 
 from matrix_admin_bot import UserRelatedCommand
 from matrix_admin_bot.admin_client import AdminClient
+from matrix_admin_bot.commands.next.base.upstream_oauth_links import (
+    find_and_remove_upstream_oauth_links,
+    remove_external_ids_matching_links,
+)
 from matrix_command_bot.util import get_server_name, is_local_user
 
 if TYPE_CHECKING:
@@ -47,55 +50,37 @@ class RemoveUpstreamOauthLinkCommandV2(UserRelatedCommand):
         if mas_user_id is None:
             return False
 
-        # Find all upstream OAuth links for the user
-        links = await self.admin_client.find_upstream_oauth_links(
-            self.json_report, self.failed_user_ids, mas_user_id, user_id
+        # Find and remove all upstream OAuth links for the user
+        result = await find_and_remove_upstream_oauth_links(
+            self.admin_client,
+            self.json_report,
+            self.failed_user_ids,
+            mas_user_id,
+            user_id,
         )
-        if links is None:
+        if result is None:
             return False
 
+        links, removed_links_count = result
         if len(links) == 0:
             self.json_report[user_id]["description"] = (
                 f"No upstream OAuth links found for {user_id}"
             )
             return True
 
-        # Remove each upstream OAuth link
-        removed_links: list[str] = []
-        for link in links:
-            link_id = link["id"]
-            result = await self.admin_client.remove_upstream_oauth_link(
-                self.json_report, self.failed_user_ids, link_id, user_id
-            )
-            if result:
-                removed_links.append(link_id)
-
-        # Remove external id on synapse for this user
-        user_exists = await self.admin_client.get_user_from_synapse(
-            self.json_report, self.failed_user_ids, user_id
+        # Remove external ids matching the removed links on synapse for this user
+        await remove_external_ids_matching_links(
+            self.admin_client,
+            self.json_report,
+            self.failed_user_ids,
+            links,
+            user_id,
         )
-        if user_exists:
-            mas_subjects = {link["attributes"]["subject"] for link in links}
-
-            external_ids = [
-                external_id
-                for external_id in self.json_report[user_id]["user"]["external_ids"]
-                if external_id["external_id"] not in mas_subjects
-            ]
-            # Only update if there is any remove to perform
-            if len(self.json_report[user_id]["user"]["external_ids"]) != len(
-                external_ids
-            ):
-                data = json.dumps({"external_ids": external_ids})
-                await self.admin_client.update_user_from_synapse(
-                    self.json_report, self.failed_user_ids, user_id, data
-                )
-                self.json_report[user_id]["user"]["external_ids"] = external_ids
 
         self.json_report[user_id]["description"] = (
-            f"{len(removed_links)} upstream OAuth link(s) removed for {user_id}"
+            f"{removed_links_count} upstream OAuth link(s) removed for {user_id}"
         )
-        return len(removed_links) == len(links)
+        return removed_links_count == len(links)
 
     @override
     async def should_execute(self) -> bool:

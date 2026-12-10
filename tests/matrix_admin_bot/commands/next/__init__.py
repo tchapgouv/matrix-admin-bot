@@ -1,4 +1,5 @@
 from collections.abc import Callable, Mapping
+from copy import deepcopy
 from typing import Any
 from unittest.mock import AsyncMock, Mock
 
@@ -513,13 +514,15 @@ def mock_response_error(status_code: int, text: str) -> Mock:
 
 
 def mock_response_with_json(json: dict[str, Any]) -> Mock:
+    # Return a copy on each call: a real response body is decoded fresh, and
+    # commands may mutate the decoded dict (e.g. external_ids).
     return Mock(
         ok=True,
         status=200,
         headers={
             "Content-Type": "application/json",
         },
-        json=AsyncMock(return_value=json),
+        json=AsyncMock(side_effect=lambda: deepcopy(json)),
         text=AsyncMock(return_value=""),
     )
 
