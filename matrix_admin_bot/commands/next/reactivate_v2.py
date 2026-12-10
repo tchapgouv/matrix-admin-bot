@@ -111,6 +111,9 @@ class ReactivateCommandV2(UserRelatedCommand):
             self.json_report, self.failed_user_ids, user_id, now_plus_6months
         )
 
+        # Remove red list status
+        await self.admin_client.remove_red_list_status(self.json_report, user_id)
+
         return result
 
     @override

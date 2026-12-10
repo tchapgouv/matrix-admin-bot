@@ -17,6 +17,7 @@ from tests.matrix_admin_bot.commands.next import (
     USER,
     USER_EMAILS_LIST,
     USER_EXPIRATION,
+    USER_RED_LIST,
     USER_SESSIONS_LIST,
     USER_SYNAPSE,
     assert_non_local_user_rejected,
@@ -37,6 +38,11 @@ async def test_user_v2() -> None:
             "POST",
             "/_synapse/tchap/admin/email_account_validity/get",
             mock_response_with_json(USER_EXPIRATION),
+        ),
+        (
+            "GET",
+            "/_synapse/tchap/admin/tchap_red_list/@user_to_reset:example.org",
+            mock_response_with_json(USER_RED_LIST),
         ),
         (
             "GET",
@@ -98,10 +104,12 @@ async def test_user_v2() -> None:
     # 1 call to fetch the devices on synapse
     # 1 call to get user data
     # 1 call to get user expiration
+    # 1 call to get red list status
     check_requests_sent(
         mocked_matrix_client.send,
         "/devices",
         "/_synapse/tchap/admin/email_account_validity/get",
+        "/_synapse/tchap/admin/tchap_red_list/@user_to_reset:example.org",
         "/_synapse/admin/v2/users/@user_to_reset:example.org",
     )
     # 1 call to get the mas user id on MAS

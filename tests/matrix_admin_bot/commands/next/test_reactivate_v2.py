@@ -45,10 +45,12 @@ async def test_reactivate() -> None:
 
     # one call to fetch the devices
     # one call to reset expiration date
+    # one call to remove red list status
     check_requests_sent(
         mocked_matrix_client.send,
         "/devices",
         "/email_account_validity/update",
+        "/_synapse/tchap/admin/tchap_red_list",
     )
     # 1 call to get the mas user id on MAS
     # 1 call to reactivate user

@@ -496,9 +496,15 @@ USER_SYNAPSE = {
 }
 
 USER_EXPIRATION = {
-    "user_id": "@maghen.calinghee-beta.gouv.fr2:dev01.tchap.incubateur.net",
+    "user_id": "@user_to_reset:example.com",
     "expiration_ts": 1810641323800,
     "email_sent": [[432000000, "false"], [2592000000, "false"], [5184000000, "false"]],
+}
+
+USER_RED_LIST = {
+    "user_id": "@user_to_reset:example.com",
+    "hide_profile": "true",
+    "because_expired": "false",
 }
 
 

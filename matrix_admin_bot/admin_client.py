@@ -739,6 +739,34 @@ class AdminClient:
         failed_user_ids.append(user_id)
         return False
 
+    async def get_red_list_status(
+        self, json_report: dict[str, Any], user_id: str
+    ) -> bool:
+        endpoint = f"/_synapse/tchap/admin/tchap_red_list/{user_id}"
+        resp = await self.send_to_synapse("GET", endpoint=endpoint)
+        if resp.ok:
+            json_body = await resp.json()
+            json_report[user_id]["red_list"] = json_body
+            return True
+        error = f"Cannot get user red list status from localpart {user_id}"
+        json_report[user_id]["red_list"] = error
+        return False
+
+    async def remove_red_list_status(
+        self, json_report: dict[str, Any], user_id: str
+    ) -> bool:
+        endpoint = f"/_synapse/tchap/admin/tchap_red_list/{user_id}"
+        resp = await self.send_to_synapse(
+            "POST", endpoint=endpoint, data=json.dumps({"hide_profile": False})
+        )
+        if resp.ok:
+            json_body = await resp.json()
+            json_report[user_id]["red_list"] = json_body
+            return True
+        error = f"Cannot remove user red list status from localpart {user_id}"
+        json_report[user_id]["red_list"] = error
+        return False
+
 
 def format_timestamp(ts: int | None) -> str | None:
     if ts is None:
