@@ -17,6 +17,8 @@ logger = structlog.getLogger(__name__)
 
 VERIFY_SSL_CERT = True
 
+MS_PER_DAY = 24 * 60 * 60 * 1000
+
 
 class AdminClient:
     """
@@ -767,6 +769,29 @@ class AdminClient:
         json_report[user_id]["red_list"] = error
         return False
 
+    async def create_pat( #noqa: PLR0917
+        self,
+        json_report: dict[str, Any],
+        failed_user_ids: list[str],
+        mas_user_id: str,
+        user_id: str,
+        name: str,
+        scope: str,
+    ) -> bool:
+        endpoint = "/api/admin/v1/personal-sessions"
+        data = {"actor_user_id": mas_user_id, "human_name": name, "scope": scope}
+        resp = await self.send_to_mas("POST", endpoint=endpoint, json=data)
+        json_body = await self.decode_client_response(resp)
+        if not resp.ok:
+            error = f"Cannot create PAT for {user_id}"
+            json_report[user_id]["errors"].append(
+                {"error": error, "description": json_body}
+            )
+            failed_user_ids.append(user_id)
+            return False
+        json_report[user_id]["description"] = json_body["data"]
+        return True
+
 
 def format_timestamp(ts: int | None) -> str | None:
     if ts is None:
@@ -777,9 +802,6 @@ def format_timestamp(ts: int | None) -> str | None:
     return datetime.fromtimestamp(ts, tz=ZoneInfo("Europe/Paris")).strftime(
         "%d/%m/%Y %H:%M:%S",
     )
-
-
-MS_PER_DAY = 24 * 60 * 60 * 1000
 
 
 def ms_to_days(ms: int) -> float:
