@@ -2,6 +2,8 @@ import re
 import shlex
 from typing import TYPE_CHECKING, Any, override
 
+import structlog
+
 from matrix_admin_bot import UserRelatedCommand
 from matrix_admin_bot.admin_client import AdminClient
 from matrix_command_bot.util import get_server_name, is_local_user
@@ -12,6 +14,8 @@ if TYPE_CHECKING:
     from matrix_bot.bot import MatrixClient
     from nio import MatrixRoom, RoomMessage
 
+logger = structlog.getLogger(__name__)
+
 DEFAULT_SCOPE = "urn:matrix:org.matrix.msc2967.client:api:*"
 TYPOGRAPHIC_QUOTES = re.compile(r"(?<!\S)[‘“]|[’”](?!\S)")  # noqa: RUF001
 
@@ -20,13 +24,15 @@ def parse_add_pat_args(command_text: str) -> tuple[str, str, str] | None:
     """Parse `<email/user_id> [pat_name] [scope]`. Renvoie None si invalide."""
     try:
         args = shlex.split(TYPOGRAPHIC_QUOTES.sub("'", command_text))
-    except ValueError:  # guillemet non fermé
-        # TODO: remonter l'erreur par message
+    except ValueError:
+        logger.warning(
+            "Cannot parse arguments - Check if quotes are closed: %s", command_text
+        )
         return None
-
-    # Plus de 3 arguments : probablement des guillemets oubliés
     if not 1 <= len(args) <= 3 or not all(arg.strip() for arg in args):
-        # TODO: remonter l'erreur par message
+        logger.warning(
+            "Cannot parse arguments - More than 3 arguments: %s", command_text
+        )
         return None
 
     user, name, scope = args + [args[0] + "-pat", DEFAULT_SCOPE][len(args) - 1 :]
@@ -77,7 +83,7 @@ class AddPATCommandV2(UserRelatedCommand):
             return False
 
         user_id, self.name, self.scope = args
-        # email -> mxid : on ne transforme que le 1er argument, pas le nom du PAT
+        # we try to transform email -> mxid
         if self.transform_cmd_input_fct:
             [user_id] = await self.transform_cmd_input_fct(self.__class__, [user_id])
 

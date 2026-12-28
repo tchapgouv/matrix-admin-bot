@@ -15,6 +15,7 @@ from matrix_admin_bot.commands.next.account_validity_v2 import AccountValidityCo
 from matrix_admin_bot.commands.next.add_email_v2 import AddEmailCommandV2
 from matrix_admin_bot.commands.next.add_pat_v2 import AddPATCommandV2
 from matrix_admin_bot.commands.next.deactivate_v2 import DeactivateCommandV2
+from matrix_admin_bot.commands.next.list_pat_v2 import ListPATCommandV2
 from matrix_admin_bot.commands.next.lock_v2 import LockCommandV2
 from matrix_admin_bot.commands.next.memberships_v2 import MembershipsCommandV2
 from matrix_admin_bot.commands.next.policy_add_v2 import PolicyAddCommandV2
@@ -70,6 +71,7 @@ def get_command_list() -> list[type[ICommand]]:
         PolicyGetCommandV2,
         AccountValidityCommandV2,
         AddPATCommandV2,
+        ListPATCommandV2,
     ]
 
 

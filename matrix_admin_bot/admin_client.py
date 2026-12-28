@@ -327,20 +327,24 @@ class AdminClient:
     async def get_sessions(
         self,
         session_type: str,
-        mas_user_id: str,
-        user_id: str,
+        mas_user_id: str | None = None,
+        user_id: str | None = None,
     ) -> list[dict[str, Any]]:
-        user_filter_key = "actor_user" if session_type == "personal" else "user"
-        params = {
-            f"filter[{user_filter_key}]": mas_user_id,
+        params: dict[str, Any] = {
             "filter[status]": "active",
             "page[first]": 100000,
         }
+        if mas_user_id is not None:
+            user_filter_key = "actor_user" if session_type == "personal" else "user"
+            params[f"filter[{user_filter_key}]"] = mas_user_id
         endpoint = f"/api/admin/v1/{session_type}-sessions"
         resp = await self.send_to_mas("GET", endpoint=endpoint, params=params)
         json_body = await self.decode_client_response(resp)
         if not resp.ok:
-            raise RuntimeError(f"Cannot get {session_type} sessions for {user_id}")
+            raise RuntimeError(
+                f"Cannot get {session_type} sessions for "
+                f"{'all' if user_id is None else user_id}"
+            )
         sessions = json_body.get("data", [])
 
         if session_type == "oauth2":
@@ -388,6 +392,9 @@ class AdminClient:
         user_id: str,
     ) -> list[dict[str, Any]]:
         return await self.get_sessions("personal", mas_user_id, user_id)
+
+    async def get_all_personal_sessions(self) -> list[dict[str, Any]]:
+        return await self.get_sessions("personal")
 
     async def set_password(
         self,
@@ -769,7 +776,7 @@ class AdminClient:
         json_report[user_id]["red_list"] = error
         return False
 
-    async def create_pat( #noqa: PLR0917
+    async def create_pat(  # noqa: PLR0917
         self,
         json_report: dict[str, Any],
         failed_user_ids: list[str],
@@ -784,6 +791,26 @@ class AdminClient:
         json_body = await self.decode_client_response(resp)
         if not resp.ok:
             error = f"Cannot create PAT for {user_id}"
+            json_report[user_id]["errors"].append(
+                {"error": error, "description": json_body}
+            )
+            failed_user_ids.append(user_id)
+            return False
+        json_report[user_id]["description"] = json_body["data"]
+        return True
+
+    async def revoke_pat(
+        self,
+        json_report: dict[str, Any],
+        failed_user_ids: list[str],
+        personal_session_id: str,
+        user_id: str,
+    ) -> bool:
+        endpoint = f"/api/admin/v1/personal-sessions/{personal_session_id}/revoke"
+        resp = await self.send_to_mas("POST", endpoint=endpoint)
+        json_body = await self.decode_client_response(resp)
+        if not resp.ok:
+            error = f"Cannot revoke PAT {personal_session_id} for {user_id}"
             json_report[user_id]["errors"].append(
                 {"error": error, "description": json_body}
             )
