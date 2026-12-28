@@ -31,6 +31,7 @@ from matrix_admin_bot.commands.next.replace_displayname_v2 import (
 )
 from matrix_admin_bot.commands.next.replace_email_v2 import ReplaceEmailCommandV2
 from matrix_admin_bot.commands.next.reset_password_v2 import ResetPasswordCommandV2
+from matrix_admin_bot.commands.next.revoke_pat_v2 import RevokePATCommandV2
 from matrix_admin_bot.commands.next.room_details_v2 import RoomDetailsCommandV2
 from matrix_admin_bot.commands.next.room_state_v2 import RoomStateCommandV2
 from matrix_admin_bot.commands.next.server_notice_v2 import ServerNoticeCommandV2
@@ -72,6 +73,7 @@ def get_command_list() -> list[type[ICommand]]:
         AccountValidityCommandV2,
         AddPATCommandV2,
         ListPATCommandV2,
+        RevokePATCommandV2,
     ]
 
 

@@ -280,6 +280,27 @@ USER_SESSIONS_LIST = {
     },
 }
 
+PERSONAL_SESSION = {
+    "data": {
+        "type": "personal-session",
+        "id": "01FSHN9AG0CJ6AC5HQ9X6H4RP6",
+        "attributes": {
+            "created_at": "2022-01-16T13:02:00Z",
+            "revoked_at": "null",
+            "owner_user_id": "null",
+            "owner_client_id": "01FSHN9AG0DJ6AC5HQ9X6H4RP7",
+            "actor_user_id": "01040G2081040G2081040G2081",
+            "human_name": "CI/CD Pipeline Token",
+            "scope": "openid urn:mas:admin",
+            "last_active_at": "2022-01-16T15:46:40Z",
+            "last_active_ip": "203.0.113.10",
+            "expires_at": "2022-01-24T04:36:40Z",
+        },
+        "links": {"self": "/api/admin/v1/personal-sessions/01FSHN9AG0CJ6AC5HQ9X6H4RP6"},
+    },
+    "links": {"self": "/api/admin/v1/personal-sessions/01FSHN9AG0CJ6AC5HQ9X6H4RP6"},
+}
+
 PERSONAL_SESSIONS_LIST = {
     "meta": {"count": 3},
     "data": [
@@ -289,9 +310,9 @@ PERSONAL_SESSIONS_LIST = {
             "attributes": {
                 "created_at": "2022-01-16T13:00:00Z",
                 "revoked_at": "null",
-                "owner_user_id": "01FSHN9AG0MZAA6S4AF7CTV32E",
+                "owner_user_id": "01040G2081040G2081040G2081",
                 "owner_client_id": "null",
-                "actor_user_id": "01FSHN9AG0MZAA6S4AF7CTV32E",
+                "actor_user_id": "01040G2081040G2081040G2081",
                 "human_name": "Alice's Development Token",
                 "scope": "openid urn:matrix:org.matrix.msc2967.client:api:*",
                 "last_active_at": "2022-01-16T15:30:00Z",
@@ -331,7 +352,7 @@ PERSONAL_SESSIONS_LIST = {
                 "revoked_at": "null",
                 "owner_user_id": "null",
                 "owner_client_id": "01FSHN9AG0DJ6AC5HQ9X6H4RP7",
-                "actor_user_id": "01FSHN9AG0MZAA6S4AF7CTV32E",
+                "actor_user_id": "01040G2081040G2081040G2081",
                 "human_name": "CI/CD Pipeline Token",
                 "scope": "openid urn:mas:admin",
                 "last_active_at": "2022-01-16T15:46:40Z",
