@@ -115,3 +115,62 @@ async def test_non_local_user_revoke_pat() -> None:
     await assert_non_local_user_rejected(
         "!revoke_pat @user_to_reset:example2.org 'Bot for MTE'"
     )
+
+
+@pytest.mark.asyncio
+async def test_revoke_pat_unknown_name_revokes_nothing() -> None:
+    mocked_matrix_client, _, t = await create_fake_admin_bot(validator=OkValidator())
+    mocked_matrix_client.client_session.request.side_effect = mock_mas_routes(
+        mock_response_with_json(PERSONAL_SESSIONS_LIST),
+        mock_response_with_json(PERSONAL_SESSION),
+    )
+
+    room = MatrixRoom("!roomid:example.org", USER1_ID)
+
+    # The user has active PATs, but none with this name
+    await mocked_matrix_client.fake_synced_text_message(
+        room, USER1_ID, "!revoke_pat @user_to_reset:example.org 'CI/CD Pipeline Tokn'"
+    )
+
+    # 1 call to get the mas user id on MAS
+    # 1 call to list the PATs
+    # no call to revoke
+    check_requests_sent(
+        mocked_matrix_client.client_session,
+        "/users/by-username",
+        "/personal-sessions",
+    )
+    mocked_matrix_client.check_sent_message("Couldn't revoke the PAT")
+
+    t.cancel()
+
+
+@pytest.mark.asyncio
+async def test_revoke_all_pats() -> None:
+    mocked_matrix_client, _, t = await create_fake_admin_bot(validator=OkValidator())
+    mocked_matrix_client.client_session.request.side_effect = mock_mas_routes(
+        mock_response_with_json(PERSONAL_SESSIONS_LIST),
+        mock_response_with_json(PERSONAL_SESSION),
+    )
+
+    room = MatrixRoom("!roomid:example.org", USER1_ID)
+
+    await mocked_matrix_client.fake_synced_text_message(
+        room, USER1_ID, "!revoke_pat @user_to_reset:example.org all"
+    )
+
+    mocked_matrix_client.check_sent_report()
+
+    # 1 call to get the mas user id
+    # 1 to list the PATs
+    # 3 per PAT to revoke
+    check_requests_sent(
+        mocked_matrix_client.client_session,
+        "/users/by-username",
+        "/personal-sessions",
+        "/personal-sessions/01FSHN9AG0AJ6AC5HQ9X6H4RP4/revoke",
+        "/personal-sessions/01FSHN9AG0BJ6AC5HQ9X6H4RP5/revoke",
+        "/personal-sessions/01FSHN9AG0CJ6AC5HQ9X6H4RP6/revoke",
+    )
+
+    t.cancel()

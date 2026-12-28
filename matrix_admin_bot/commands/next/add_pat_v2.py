@@ -126,11 +126,11 @@ class AddPATCommandV2(UserRelatedCommand):
     def confirm_message(self) -> str | None:
         return "\n".join(
             [
-                "You are about to create a PAT for the following user:",
+                "You are about to create a PAT for the following user :",
                 "",
                 f"- {self.user_id}",
-                f"- name: `{self.name}`",
-                f"- scope: `{self.scope}`",
+                f"- with name: `{self.name}`",
+                f"- with scope: `{self.scope}`",
             ]
         )
 
@@ -146,11 +146,12 @@ Add a PAT for a specific user/email.
 
 **Parameters**:
 - `<email/user_id>`: user_id or email of the user.
-- `<pat_name>` (Optional): the name of the PAT.
-- `<scope>` (Optional): Scope of the PAT. By default, the scope is set to '{DEFAULT_SCOPE}'.
+- `<pat_name>` (Optional): the name of the PAT. Has to be with single quote.
+- `<scope>` (Optional but required <pat_name> to be set): the scope of the PAT.
+  By default, the scope is set to `{DEFAULT_SCOPE}`. Has to be with single quote.
 
 **Examples**:
 - `!{self.KEYWORD} user@domain`
-- `!{self.KEYWORD} user@domain 'Bot for MTE' '{DEFAULT_SCOPE}'`
+- `!{self.KEYWORD} user@domain 'Bot for MTE'`
 - `!{self.KEYWORD} user@domain 'Test-e2e-CI' 'urn:mas:admin {DEFAULT_SCOPE} urn:synapse:admin:*'`
 """  # noqa: E501

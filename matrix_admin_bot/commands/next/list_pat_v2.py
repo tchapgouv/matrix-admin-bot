@@ -24,8 +24,19 @@ class ListPATCommandV2(UserRelatedCommand):
         super().__init__(room, message, matrix_client, self.KEYWORD, extra_config)
         self.admin_client: AdminClient = extra_config.get("admin_client")  # pyright: ignore[reportAttributeAccessIssue]
         self.failed_user_ids: list[str] = []
+        self.is_all = False
 
-    async def list_pat(self, user_id: str) -> bool:
+    async def list_pat(self, user_id: str | None = None) -> bool:
+        if user_id is None:
+            # Get the active PATs of the user
+            try:
+                sessions = await self.admin_client.get_all_personal_sessions()
+                self.json_report["personal_sessions"] = sessions
+            except RuntimeError as e:
+                self.json_report["errors"].append({"error": str(e)})
+                return False
+            return True
+
         if get_server_name(user_id) != self.server_name:
             return True
 
@@ -54,22 +65,33 @@ class ListPATCommandV2(UserRelatedCommand):
         return True
 
     @override
+    async def should_execute(self) -> bool:
+        if self.command_text == "all":
+            self.is_all = True
+            return True
+        return await super().should_execute()
+
+    @override
     async def simple_execute(self) -> bool:
-        for user_id in self.user_ids:
-            await self.list_pat(user_id)
+        result = False
+        if self.is_all:
+            result = await self.list_pat()
+        else:
+            for user_id in self.user_ids:
+                result = await self.list_pat(user_id)
 
         if self.json_report:
             self.json_report["command"] = self.KEYWORD
             await self.send_report()
 
-        if self.failed_user_ids:
-            text = "\n".join(
-                [
-                    "Couldn't list the PATs of the following users:",
-                    "",
-                    *[f"- {user_id}" for user_id in self.failed_user_ids],
-                ]
-            )
+        if not result:
+            if self.is_all:
+                text = "Couldn't list all the PATs"
+            else:
+                users_text = "\n".join(
+                    f"- {user_id}" for user_id in self.failed_user_ids
+                )
+                text = f"Couldn't list the PATs of the following users:\n\n{users_text}"
             await self.matrix_client.send_markdown_message(
                 self.room.room_id,
                 text,
@@ -77,18 +99,16 @@ class ListPATCommandV2(UserRelatedCommand):
                 thread_root=self.message.event_id,
             )
 
-        return not self.failed_user_ids
+        return result
 
     @property
     @override
     def confirm_message(self) -> str | None:
-        return "\n".join(
-            [
-                "You are about to list the PATs of the following users:",
-                "",
-                *[f"- {user_id}" for user_id in self.user_ids],
-            ]
-        )
+        if self.is_all:
+            return "You are about to list ALL the PATs"
+
+        users_text = "\n".join(f"- {user_id}" for user_id in self.user_ids)
+        return f"You are about to list the PATs of the following users:\n\n{users_text}"
 
     @property
     @override
@@ -98,9 +118,10 @@ class ListPATCommandV2(UserRelatedCommand):
 `!{self.KEYWORD} <email/user_id> <email2/user_id2> ...`
 
 **Purpose**:
-List the active PATs of users.
+List the all active PATs or for specific users.
 
 **Examples**:
+- `!{self.KEYWORD} all`
 - `!{self.KEYWORD} user@domain`
 - `!{self.KEYWORD} @user1:example.com @user2:example.com`
 """

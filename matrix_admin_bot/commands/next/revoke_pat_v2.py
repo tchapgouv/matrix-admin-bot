@@ -50,6 +50,7 @@ class RevokePATCommandV2(UserRelatedCommand):
         self.user_id: str | None = None
         self.pat_name = ""
         self.failed_user_ids: list[str] = []
+        self.is_all = False
 
     async def revoke_pat(self, user_id: str, pat_name: str) -> bool:
         if get_server_name(user_id) != self.server_name:
@@ -81,19 +82,30 @@ class RevokePATCommandV2(UserRelatedCommand):
             self.failed_user_ids.append(user_id)
             return False
 
-        # Revoke only the active PATs of matching the PAT name
-        for session in sessions:
-            if pat_name and pat_name == session["attributes"]["human_name"]:
-                return await self.admin_client.revoke_pat(
-                    self.json_report, self.failed_user_ids, session["id"], user_id
-                )
-        # Revoke all the active PATs of the user
-        result = True
-        for session in sessions:
-            result = result and await self.admin_client.revoke_pat(
+        if pat_name == "all":
+            # Get all sessions attached to the user
+            selected_sessions = sessions
+        else:
+            # Get all sessions matching the PAT name
+            selected_sessions = [
+                session
+                for session in sessions
+                if session["attributes"]["human_name"] == pat_name
+            ]
+        if not selected_sessions:
+            self.json_report[user_id]["errors"].append(
+                {"error": f"No active PAT named {pat_name}"}
+            )
+            self.failed_user_ids.append(user_id)
+            return False
+
+        results = [
+            await self.admin_client.revoke_pat(
                 self.json_report, self.failed_user_ids, session["id"], user_id
             )
-        return result
+            for session in selected_sessions
+        ]
+        return all(results)
 
     @override
     async def should_execute(self) -> bool:
@@ -108,6 +120,9 @@ class RevokePATCommandV2(UserRelatedCommand):
 
         if not is_local_user(user_id, self.server_name):
             return False
+
+        if self.pat_name == "all":
+            self.is_all = True
 
         self.user_id = user_id
         return True
@@ -165,7 +180,9 @@ Revoke the PATs of a specific user/email.
 **Parameters**:
 - `<email/user_id>`: user_id or email of the user.
 - `<pat_name>`: exact name of the PAT. All active PATs with this name are revoked.
+  `all` can be used to revoke all active PATs for the specified user.
 
 **Examples**:
 - `!{self.KEYWORD} user@domain 'Bot for MTE'`
+- `!{self.KEYWORD} user@domain all`
 """

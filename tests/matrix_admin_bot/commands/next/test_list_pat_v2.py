@@ -55,6 +55,39 @@ async def test_list_pat() -> None:
 
 
 @pytest.mark.asyncio
+async def test_list_all_pat() -> None:
+    mocked_matrix_client, _, t = await create_fake_admin_bot(validator=OkValidator())
+    mocked_matrix_client.client_session.request.side_effect = mock_requests(
+        ("GET", "/api/admin/v1/users/by-username", mock_response_with_json(USER)),
+        (
+            "GET",
+            "/api/admin/v1/personal-sessions",
+            mock_response_with_json(PERSONAL_SESSIONS_LIST),
+        ),
+    )
+
+    room = MatrixRoom("!roomid:example.org", USER1_ID)
+
+    await mocked_matrix_client.fake_synced_text_message(room, USER1_ID, "!list_pat all")
+
+    mocked_matrix_client.check_sent_report()
+
+    request = find_request(
+        mocked_matrix_client.client_session, "GET", "/personal-sessions"
+    )
+    assert "filter[actor_user]" not in request.kwargs["params"]
+    assert request.kwargs["params"]["filter[status]"] == "active"
+    # 1 call to get the mas user id on MAS
+    # 1 call to list the PATs
+    check_requests_sent(
+        mocked_matrix_client.client_session,
+        "/personal-sessions",
+    )
+
+    t.cancel()
+
+
+@pytest.mark.asyncio
 async def test_failed_list_pat() -> None:
     mocked_matrix_client, _, t = await create_fake_admin_bot(validator=OkValidator())
     mocked_matrix_client.client_session.request.side_effect = mock_requests(

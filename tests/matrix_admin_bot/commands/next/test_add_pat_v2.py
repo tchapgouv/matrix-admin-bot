@@ -16,20 +16,13 @@ from tests.helper import (
     find_request,
 )
 from tests.matrix_admin_bot.commands.next import (
+    PERSONAL_SESSION,
     USER,
     assert_non_local_user_rejected,
     mock_requests,
     mock_response_error,
     mock_response_with_json,
 )
-
-PERSONAL_SESSION: dict[str, Any] = {
-    "data": {
-        "type": "personal-session",
-        "id": "01FSHN9AG0AJ6AC5HQ9X6H4RP4",
-        "attributes": {"access_token": "mpt_fake_token"},
-    }
-}
 
 ADMIN_SCOPES = f"urn:mas:admin {DEFAULT_SCOPE} urn:synapse:admin:*"
 
