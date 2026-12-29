@@ -24,6 +24,11 @@ Matrix Admin Bot is a command-line bot for Matrix server administration tasks.
 - `!policy_add` - Add a value to a list of the MAS policy data, on a given homeserver (e.g. `!policy_add registration.allowed_usernames ^agent- example.org`). The policy key is a dotted path; only the bot of the target homeserver executes the command. Values that would break the policy regex engine are rejected
 - `!policy_remove` - Remove a value from a list of the MAS policy data, on a given homeserver (e.g. `!policy_remove registration.allowed_usernames ^agent- example.org`)
 - `!policy_get` - Get the value of any key of the MAS policy data: every bot sharing the admin room reports the value of its own homeserver
+- `!account_validity` - Sets the account expiration timestamp to 180 days (6 months) from now
+- `!list_pat` List the all active PATs or for specific users.
+- `!add_pat` - Add a PAT for a specific user/email
+- `!revoke_pat` - Revoke the PATs of a specific user/email.
+
 
 ## Configuration
 

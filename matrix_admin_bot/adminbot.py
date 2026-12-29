@@ -13,7 +13,9 @@ from pydantic_settings import (
 from matrix_admin_bot.admin_client import AdminClient
 from matrix_admin_bot.commands.next.account_validity_v2 import AccountValidityCommandV2
 from matrix_admin_bot.commands.next.add_email_v2 import AddEmailCommandV2
+from matrix_admin_bot.commands.next.add_pat_v2 import AddPATCommandV2
 from matrix_admin_bot.commands.next.deactivate_v2 import DeactivateCommandV2
+from matrix_admin_bot.commands.next.list_pat_v2 import ListPATCommandV2
 from matrix_admin_bot.commands.next.lock_v2 import LockCommandV2
 from matrix_admin_bot.commands.next.memberships_v2 import MembershipsCommandV2
 from matrix_admin_bot.commands.next.policy_add_v2 import PolicyAddCommandV2
@@ -29,6 +31,7 @@ from matrix_admin_bot.commands.next.replace_displayname_v2 import (
 )
 from matrix_admin_bot.commands.next.replace_email_v2 import ReplaceEmailCommandV2
 from matrix_admin_bot.commands.next.reset_password_v2 import ResetPasswordCommandV2
+from matrix_admin_bot.commands.next.revoke_pat_v2 import RevokePATCommandV2
 from matrix_admin_bot.commands.next.room_details_v2 import RoomDetailsCommandV2
 from matrix_admin_bot.commands.next.room_state_v2 import RoomStateCommandV2
 from matrix_admin_bot.commands.next.server_notice_v2 import ServerNoticeCommandV2
@@ -68,6 +71,9 @@ def get_command_list() -> list[type[ICommand]]:
         PolicyRemoveCommandV2,
         PolicyGetCommandV2,
         AccountValidityCommandV2,
+        AddPATCommandV2,
+        ListPATCommandV2,
+        RevokePATCommandV2,
     ]
 
 
