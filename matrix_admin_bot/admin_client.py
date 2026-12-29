@@ -784,9 +784,16 @@ class AdminClient:
         user_id: str,
         name: str,
         scope: str,
+        expires_in: int | None = None,
     ) -> bool:
         endpoint = "/api/admin/v1/personal-sessions"
-        data = {"actor_user_id": mas_user_id, "human_name": name, "scope": scope}
+        data: dict[str, Any] = {
+            "actor_user_id": mas_user_id,
+            "human_name": name,
+            "scope": scope,
+        }
+        if expires_in is not None:
+            data["expires_in"] = expires_in
         resp = await self.send_to_mas("POST", endpoint=endpoint, json=data)
         json_body = await self.decode_client_response(resp)
         if not resp.ok:
@@ -816,7 +823,7 @@ class AdminClient:
             )
             failed_user_ids.append(user_id)
             return False
-        json_report[user_id]["description"] = json_body["data"]
+        json_report[user_id][personal_session_id] = json_body["data"]
         return True
 
 

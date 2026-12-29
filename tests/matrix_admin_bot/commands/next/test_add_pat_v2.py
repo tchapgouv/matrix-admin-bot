@@ -32,18 +32,33 @@ ADMIN_SCOPES = f"urn:mas:admin {DEFAULT_SCOPE} urn:synapse:admin:*"
     [
         (
             "@user-domain:homeserver",
-            ("@user-domain:homeserver", "@user-domain:homeserver-pat", DEFAULT_SCOPE),
+            (
+                "@user-domain:homeserver",
+                "@user-domain:homeserver-pat",
+                DEFAULT_SCOPE,
+                None,
+            ),
         ),
-        ("user@domain", ("user@domain", "user@domain-pat", DEFAULT_SCOPE)),
+        ("user@domain", ("user@domain", "user@domain-pat", DEFAULT_SCOPE, None)),
         (
             f"user@domain 'Bot for MTE' '{DEFAULT_SCOPE}'",
-            ("user@domain", "Bot for MTE", DEFAULT_SCOPE),
+            ("user@domain", "Bot for MTE", DEFAULT_SCOPE, None),
         ),
         (
             f"user@domain 'Test-e2e-CI' '{ADMIN_SCOPES}'",
-            ("user@domain", "Test-e2e-CI", ADMIN_SCOPES),
+            ("user@domain", "Test-e2e-CI", ADMIN_SCOPES, None),
         ),
-        ("user@domain ‘Bot for MTE’", ("user@domain", "Bot for MTE", DEFAULT_SCOPE)),  # noqa: RUF001
+        (
+            "user@domain ‘Bot for MTE’",  # noqa: RUF001
+            ("user@domain", "Bot for MTE", DEFAULT_SCOPE, None),
+        ),
+        (
+            f"user@domain 'CI' '{DEFAULT_SCOPE}' 3600",
+            ("user@domain", "CI", DEFAULT_SCOPE, 3600),
+        ),
+        (f"user@domain 'CI' '{DEFAULT_SCOPE}' 0", None),
+        (f"user@domain 'CI' '{DEFAULT_SCOPE}' 1d", None),
+        (f"user@domain 'CI' '{DEFAULT_SCOPE}' 3600 extra", None),
         ("", None),
         ("user@domain 'Bot for MTE", None),
         ("user@domain Bot for MTE", None),
@@ -51,7 +66,7 @@ ADMIN_SCOPES = f"urn:mas:admin {DEFAULT_SCOPE} urn:synapse:admin:*"
     ],
 )
 def test_parse_add_pat_args(
-    command_text: str, expected: tuple[str, str, str] | None
+    command_text: str, expected: tuple[str, str, str, int | None] | None
 ) -> None:
     assert parse_add_pat_args(command_text) == expected
 
@@ -152,3 +167,24 @@ async def test_failed_add_pat(failing_method: str) -> None:
 @pytest.mark.asyncio
 async def test_non_local_user_add_pat() -> None:
     await assert_non_local_user_rejected("!add_pat @user_to_reset:example2.org")
+
+
+@pytest.mark.asyncio
+async def test_add_pat_with_expires_in() -> None:
+    mocked_matrix_client, _, t = await create_fake_admin_bot(validator=OkValidator())
+    mocked_matrix_client.client_session.request.side_effect = mock_mas_routes()
+
+    room = MatrixRoom("!roomid:example.org", USER1_ID)
+
+    await mocked_matrix_client.fake_synced_text_message(
+        room,
+        USER1_ID,
+        f"!add_pat @user_to_reset:example.org 'CI' '{DEFAULT_SCOPE}' 3600",
+    )
+
+    request = find_request(
+        mocked_matrix_client.client_session, "POST", "/personal-sessions"
+    )
+    assert request.kwargs["json"]["expires_in"] == 3600
+
+    t.cancel()

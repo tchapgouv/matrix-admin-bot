@@ -20,8 +20,10 @@ DEFAULT_SCOPE = "urn:matrix:org.matrix.msc2967.client:api:*"
 TYPOGRAPHIC_QUOTES = re.compile(r"(?<!\S)[‘“]|[’”](?!\S)")  # noqa: RUF001
 
 
-def parse_add_pat_args(command_text: str) -> tuple[str, str, str] | None:
-    """Parse `<email/user_id> [pat_name] [scope]`. Renvoie None si invalide."""
+def parse_add_pat_args(
+    command_text: str,
+) -> tuple[str, str, str, int | None] | None:
+    """Parse `<email/user_id> [pat_name] [scope] [expires_in]`."""
     try:
         args = shlex.split(TYPOGRAPHIC_QUOTES.sub("'", command_text))
     except ValueError:
@@ -29,14 +31,24 @@ def parse_add_pat_args(command_text: str) -> tuple[str, str, str] | None:
             "Cannot parse arguments - Check if quotes are closed: %s", command_text
         )
         return None
-    if not 1 <= len(args) <= 3 or not all(arg.strip() for arg in args):
+    if not 1 <= len(args) <= 4 or not all(arg.strip() for arg in args):
         logger.warning(
-            "Cannot parse arguments - More than 3 arguments: %s", command_text
+            "Cannot parse arguments - Expected 1 to 4 arguments: %s", command_text
         )
         return None
 
+    expires_in = None
+    if len(args) == 4:
+        if not args[3].isdecimal() or int(args[3]) == 0:
+            logger.warning(
+                "Cannot parse arguments - expires_in must be a positive number: %s",
+                command_text,
+            )
+            return None
+        expires_in = int(args.pop())
+
     user, name, scope = args + [args[0] + "-pat", DEFAULT_SCOPE][len(args) - 1 :]
-    return user, name, scope
+    return user, name, scope, expires_in
 
 
 class AddPATCommandV2(UserRelatedCommand):
@@ -54,9 +66,12 @@ class AddPATCommandV2(UserRelatedCommand):
         self.user_id: str | None = None
         self.name: str
         self.scope: str
+        self.expires_in: int | None = None
         self.failed_user_ids: list[str] = []
 
-    async def add_pat(self, user_id: str, name: str, scope: str) -> bool:
+    async def add_pat(
+        self, user_id: str, name: str, scope: str, expires_in: int | None
+    ) -> bool:
         if get_server_name(user_id) != self.server_name:
             return True
 
@@ -73,7 +88,13 @@ class AddPATCommandV2(UserRelatedCommand):
 
         # Create a PAT for the user
         return await self.admin_client.create_pat(
-            self.json_report, self.failed_user_ids, mas_user_id, user_id, name, scope
+            self.json_report,
+            self.failed_user_ids,
+            mas_user_id,
+            user_id,
+            name,
+            scope,
+            expires_in,
         )
 
     @override
@@ -82,7 +103,7 @@ class AddPATCommandV2(UserRelatedCommand):
         if args is None:
             return False
 
-        user_id, self.name, self.scope = args
+        user_id, self.name, self.scope, self.expires_in = args
         # we try to transform email -> mxid
         if self.transform_cmd_input_fct:
             [user_id] = await self.transform_cmd_input_fct(self.__class__, [user_id])
@@ -98,7 +119,7 @@ class AddPATCommandV2(UserRelatedCommand):
         if self.user_id is None:
             return False
 
-        await self.add_pat(self.user_id, self.name, self.scope)
+        await self.add_pat(self.user_id, self.name, self.scope, self.expires_in)
 
         if self.json_report:
             self.json_report["command"] = self.KEYWORD
@@ -131,6 +152,7 @@ class AddPATCommandV2(UserRelatedCommand):
                 f"- {self.user_id}",
                 f"- with name: `{self.name}`",
                 f"- with scope: `{self.scope}`",
+                f"- expires in (seconds): `{self.expires_in or 'never'}`",
             ]
         )
 
@@ -139,7 +161,7 @@ class AddPATCommandV2(UserRelatedCommand):
     def help_message(self) -> str:
         return f"""
 **Usage**:
-`!{self.KEYWORD} <email/user_id> <pat_name> <scope>`
+`!{self.KEYWORD} <email/user_id> <pat_name> <scope> <expires_in>`
 
 **Purpose**:
 Add a PAT for a specific user/email.
@@ -149,9 +171,12 @@ Add a PAT for a specific user/email.
 - `<pat_name>` (Optional): the name of the PAT. Has to be with single quote.
 - `<scope>` (Optional but required <pat_name> to be set): the scope of the PAT.
   By default, the scope is set to `{DEFAULT_SCOPE}`. Has to be with single quote.
+- `<expires_in>` (Optional but requires <pat_name> and <scope>): lifetime of the PAT
+  in seconds. By default, the PAT never expires.
 
 **Examples**:
 - `!{self.KEYWORD} user@domain`
 - `!{self.KEYWORD} user@domain 'Bot for MTE'`
 - `!{self.KEYWORD} user@domain 'Test-e2e-CI' 'urn:mas:admin {DEFAULT_SCOPE} urn:synapse:admin:*'`
+- `!{self.KEYWORD} user@domain 'Bot for MTE' '{DEFAULT_SCOPE}' 86400`
 """  # noqa: E501
